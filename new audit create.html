@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIVOA LSc CRM - New Audit Wizard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Compact wizard styles adapted from user's 'New lead wizard.html' */
+        :root {
+            --font-size-base: 0.75rem;   /* 12px - Base */
+            --font-size-xs: 0.85rem;     /* 11px - Extra Small */
+            --font-size-sm: 0.75rem;   /* 12px - Small */
+        }
+        body {
+            font-family: 'Inter', sans-serif; font-size: var(--font-size-base); line-height: 1.3;
+            color: #334155; background-color: #f1f5f9; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+        }
+        ::-webkit-scrollbar { width: 4px; height: 4px; } ::-webkit-scrollbar-track { background: #e2e8f0; } ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+
+        /* Wizard Step Content */
+        .wizard-step-content { display: none; animation: fadeIn 0.3s ease-out; }
+        .wizard-step-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Step Indicators */
+        .step-indicator { align-items: flex-start; }
+        .step-indicator .step-circle {
+            width: 1.125rem; height: 1.125rem; border-radius: 9999px; display: flex; flex-shrink: 0;
+            align-items: center; justify-content: center; border-width: 1px; font-weight: 600;
+            font-size: var(--font-size-xs); border-color: #cbd5e1; color: #64748b; background-color: white; transition: all 0.2s ease;
+            margin-top: 0.125rem;
+        }
+        .step-indicator.completed .step-circle { border-color: #10b981; background-color: #10b981; color: white; }
+        .step-indicator.completed .step-circle .lucide { width: 0.625rem; height: 0.625rem; stroke-width: 3; }
+        .step-indicator.active .step-circle { border-color: #4f46e5; background-color: #4f46e5; color: white; }
+        .step-label-container { margin-left: 0.375rem; display: none; flex-direction: column; line-height: 1.2; }
+        @media (min-width: 768px) { .step-label-container { display: flex; } }
+        .step-label-title { font-size: var(--font-size-xs); font-weight: 500; color: #64748b; }
+        .step-label-desc { font-size: 0.6875rem; color: #94a3b8; }
+        .step-indicator.active .step-label-title { color: #3730a3; font-weight: 600; }
+        .step-indicator.active .step-label-desc { color: #4f46e5; }
+        .step-indicator.completed .step-label-title { color: #047857; }
+        .step-indicator.completed .step-label-desc { color: #065f46; }
+        .step-separator { color: #cbd5e1; margin: 0 0.25rem; font-size: var(--font-size-xs); align-self: center; }
+
+        /* Form Sections and Inputs */
+        .wizard-form-section { margin-bottom: 1rem; padding: 0.75rem; background-color: white; border-radius: 0.375rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .wizard-form-section h3 { font-size: var(--font-size-sm); font-weight: 600; color: #1e293b; margin-bottom: 0.75rem; padding-bottom: 0.375rem; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; }
+        .wizard-form-section h3 .lucide { width: 0.875rem; height: 0.875rem; margin-right: 0.375rem; color: #64748b; }
+        .wizard-input-group { margin-bottom: 0.75rem; }
+        .wizard-input-group label { display: block; font-weight: 500; margin-bottom: 0.125rem; font-size: var(--font-size-xs); display: flex; align-items: center;}
+        .wizard-input-group label .lucide { width: 0.75rem; height: 0.75rem; margin-right: 0.15rem; color: #94a3b8; }
+        .wizard-input-group input[type="text"], .wizard-input-group input[type="email"], .wizard-input-group input[type="date"], .wizard-input-group select, .wizard-input-group textarea {
+            width: 100%; padding: 0.25rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.25rem;
+            box-shadow: none; font-size: var(--font-size-sm); color: #334155; transition: border-color 0.2s ease;
+        }
+        .wizard-input-group input:focus, .wizard-input-group select:focus, .wizard-input-group textarea:focus {
+            outline: 1px solid transparent; outline-offset: 1px; border-color: #4f46e5; box-shadow: 0 0 0 1px #c7d2fe;
+        }
+        .wizard-input-group textarea { min-height: 80px; }
+        .wizard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; padding: 0.25rem 0.5rem;
+            border: 1px solid transparent; font-size: var(--font-size-xs); font-weight: 500; border-radius: 0.25rem;
+            box-shadow: 0 1px 1px 0 rgba(0, 0, 0, 0.05); transition: all 0.15s ease-in-out; cursor: pointer; line-height: 1.2;
+        }
+        .btn-primary { color: white; background-color: #4f46e5; border-color: #4f46e5; } .btn-primary:hover { background-color: #4338ca; }
+        .btn-secondary { color: #334155; background-color: white; border-color: #cbd5e1; } .btn-secondary:hover { background-color: #f8fafc; }
+        .btn-success { color: white; background-color: #16a34a; border-color: #16a34a; } .btn-success:hover { background-color: #15803d; }
+        .btn .lucide { width: 0.75rem; height: 0.75rem; } .btn .lucide.ml-1 { margin-left: 0.15rem; } .btn .lucide.mr-1 { margin-right: 0.15rem; }
+        .btn.disabled\:opacity-50:disabled { opacity: 0.5; } .btn.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div class="flex h-screen overflow-hidden">
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="p-1.5 px-2 border-b border-slate-200 bg-white flex justify-between items-center flex-shrink-0">
+                <div>
+                    <h1 class="text-sm font-semibold text-indigo-700 flex items-center">
+                        <i data-lucide="clipboard-check" class="w-3.5 h-3.5 mr-1.5 text-indigo-600"></i>
+                        New Audit Record
+                    </h1>
+                    <span class="text-xs text-slate-500 ml-6" id="audit-id-display">ID: (Generated upon save)</span>
+                </div>
+            </div>
+
+            <!-- Step Indicators -->
+            <nav aria-label="Progress" class="px-3 py-1.5 border-b border-slate-200 bg-white overflow-x-auto whitespace-nowrap flex-shrink-0">
+                <ol role="list" class="flex items-center space-x-1 sm:space-x-2">
+                    <li id="indicator-1" class="step-indicator flex items-center active">
+                        <span class="step-circle">1</span>
+                        <div class="step-label-container">
+                            <span class="step-label-title">Initialization</span>
+                            <span class="step-label-desc">Type, Scope & Objective</span>
+                        </div>
+                    </li>
+                    <li class="step-separator">➔</li>
+                    <li id="indicator-2" class="step-indicator flex items-center">
+                        <span class="step-circle">2</span>
+                        <div class="step-label-container">
+                            <span class="step-label-title">Auditee Details</span>
+                            <span class="step-label-desc">Entity & Location</span>
+                        </div>
+                    </li>
+                    <li class="step-separator">➔</li>
+                    <li id="indicator-3" class="step-indicator flex items-center">
+                        <span class="step-circle">3</span>
+                        <div class="step-label-container">
+                            <span class="step-label-title">Scheduling & Team</span>
+                            <span class="step-label-desc">Dates & Personnel</span>
+                        </div>
+                    </li>
+                    <li class="step-separator">➔</li>
+                    <li id="indicator-4" class="step-indicator flex items-center">
+                        <span class="step-circle">4</span>
+                        <div class="step-label-container">
+                            <span class="step-label-title">Audit Plan</span>
+                            <span class="step-label-desc">Criteria & Agenda</span>
+                        </div>
+                    </li>
+                    <li class="step-separator">➔</li>
+                    <li id="indicator-5" class="step-indicator flex items-center">
+                        <span class="step-circle">5</span>
+                        <div class="step-label-container">
+                            <span class="step-label-title">Review & Log</span>
+                            <span class="step-label-desc">Confirm Details</span>
+                        </div>
+                    </li>
+                </ol>
+            </nav>
+
+            <!-- Form Content -->
+            <div class="flex-1 overflow-y-auto p-2 md:p-3">
+                <form id="new-audit-form">
+                    <!-- Step 1: Initialization -->
+                    <div id="step-1" class="wizard-step-content active space-y-3">
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="file-check-2"></i>Audit Definition</h3>
+                            <div class="wizard-grid">
+                                <div class="wizard-input-group">
+                                    <label for="audit-title"><i data-lucide="edit-3"></i>Audit Title *</label>
+                                    <input type="text" id="audit-title" name="audit_title" placeholder="e.g., Annual GMP Audit of Facility X" required>
+                                </div>
+                                <div class="wizard-input-group">
+                                    <label for="audit-type"><i data-lucide="tags"></i>Audit Type *</label>
+                                    <select id="audit-type" name="audit_type" required>
+                                        <option value="">Select Type...</option>
+                                        <option value="Internal">Internal (Self-Inspection)</option>
+                                        <option value="Supplier/Vendor">Supplier / Vendor</option>
+                                        <option value="Regulatory">Regulatory Agency</option>
+                                        <option value="CRO">CRO / Partner</option>
+                                        <option value="For-Cause">For-Cause</option>
+                                        <option value="Pre-Approval Inspection (PAI)">Pre-Approval Inspection (PAI)</option>
+                                        <option value="Surveillance">Surveillance</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="target"></i>Scope & Objective</h3>
+                            <div class="wizard-input-group">
+                                <label for="audit-scope"><i data-lucide="scan-search"></i>Audit Scope *</label>
+                                <textarea id="audit-scope" name="audit_scope" rows="3" placeholder="Define the areas, processes, products, and time period to be audited. e.g., 'Manufacturing, packaging, and QC testing of Product Y from Jan 1, 2024 to Dec 31, 2024 at the Bengaluru site.'" required></textarea>
+                            </div>
+                            <div class="wizard-input-group">
+                                <label for="audit-objective"><i data-lucide="flag"></i>Audit Objective *</label>
+                                <textarea id="audit-objective" name="audit_objective" rows="3" placeholder="Describe the purpose of the audit. e.g., 'To verify compliance with cGMP as per 21 CFR 210/211 and internal SOPs. To assess the effectiveness of the QMS.'" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Auditee Details -->
+                    <div id="step-2" class="wizard-step-content space-y-3">
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="building-2"></i>Auditee Information</h3>
+                            <div class="wizard-grid">
+                                <div class="wizard-input-group">
+                                    <label for="auditee-name"><i data-lucide="factory"></i>Auditee Name / Department *</label>
+                                    <input type="text" id="auditee-name" name="auditee_name" placeholder="e.g., Acme Pharmaceuticals Inc. or Internal QC Dept" required>
+                                </div>
+                                <div class="wizard-input-group">
+                                    <label for="auditee-site-location"><i data-lucide="map-pin"></i>Site Location / Address *</label>
+                                    <input type="text" id="auditee-site-location" name="auditee_site_location" placeholder="Full address of the facility being audited" required>
+                                </div>
+                                <div class="wizard-input-group">
+                                    <label for="auditee-country"><i data-lucide="globe"></i>Country *</label>
+                                    <select id="auditee-country" name="auditee_country" required>
+                                        <option value="">Select Country...</option>
+                                        <option value="USA">United States</option>
+                                        <option value="India">India</option>
+                                        <option value="Germany">Germany</option>
+                                        <option value="China">China</option>
+                                        <option value="UK">United Kingdom</option>
+                                        <option value="Switzerland">Switzerland</option>
+                                        <!-- Add other countries as needed -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                         <div class="wizard-form-section">
+                            <h3><i data-lucide="users"></i>Key Auditee Contacts</h3>
+                            <div class="wizard-grid">
+                               <div class="wizard-input-group">
+                                    <label for="primary-contact-name"><i data-lucide="user"></i>Primary Site Contact *</label>
+                                    <input type="text" id="primary-contact-name" name="primary_contact_name" placeholder="Name of the main contact for the audit" required>
+                                </div>
+                                <div class="wizard-input-group">
+                                    <label for="primary-contact-email"><i data-lucide="mail"></i>Contact Email</label>
+                                    <input type="email" id="primary-contact-email" name="primary_contact_email" placeholder="email@example.com">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Scheduling & Team -->
+                    <div id="step-3" class="wizard-step-content space-y-3">
+                        <div class="wizard-form-section">
+                             <h3><i data-lucide="calendar-days"></i>Audit Schedule</h3>
+                             <div class="wizard-grid">
+                                <div class="wizard-input-group">
+                                     <label for="proposed-start-date"><i data-lucide="calendar"></i>Proposed Start Date</label>
+                                     <input type="date" id="proposed-start-date" name="proposed_start_date">
+                                 </div>
+                                 <div class="wizard-input-group">
+                                     <label for="proposed-end-date"><i data-lucide="calendar"></i>Proposed End Date</label>
+                                     <input type="date" id="proposed-end-date" name="proposed_end_date">
+                                 </div>
+                                 <div class="wizard-input-group">
+                                     <label for="confirmed-start-date"><i data-lucide="calendar-check"></i>Confirmed Start Date *</label>
+                                     <input type="date" id="confirmed-start-date" name="confirmed_start_date" required>
+                                 </div>
+                                 <div class="wizard-input-group">
+                                     <label for="confirmed-end-date"><i data-lucide="calendar-check"></i>Confirmed End Date *</label>
+                                     <input type="date" id="confirmed-end-date" name="confirmed_end_date" required>
+                                 </div>
+                             </div>
+                        </div>
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="user-check"></i>Audit Team</h3>
+                            <div class="wizard-grid">
+                                <div class="wizard-input-group">
+                                    <label for="lead-auditor"><i data-lucide="award"></i>Lead Auditor *</label>
+                                    <select id="lead-auditor" name="lead_auditor" required>
+                                        <option value="">Select Lead Auditor...</option>
+                                        <option value="user1">Sakthivel G</option>
+                                        <option value="user2">Jane Smith</option>
+                                        <option value="user3">John Doe</option>
+                                    </select>
+                                </div>
+                                <div class="wizard-input-group">
+                                    <label for="audit-team"><i data-lucide="users-2"></i>Other Auditors / SMEs</label>
+                                    <input type="text" id="audit-team" name="audit_team" placeholder="Comma-separated names">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Audit Plan -->
+                    <div id="step-4" class="wizard-step-content space-y-3">
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="shield-check"></i>Audit Criteria & Standards</h3>
+                            <div class="wizard-input-group">
+                                <label for="audit-criteria"><i data-lucide="book-marked"></i>Applicable Regulations / Standards *</label>
+                                <textarea id="audit-criteria" name="audit_criteria" rows="3" placeholder="List all standards, regulations, guidelines, and internal procedures the audit will be conducted against. e.g., FDA 21 CFR Part 211, ISO 13485:2016, ICH Q7, Company SOP-QA-001." required></textarea>
+                            </div>
+                        </div>
+                        <div class="wizard-form-section">
+                             <h3><i data-lucide="list-checks"></i>Audit Agenda</h3>
+                             <div class="wizard-input-group">
+                                <label for="audit-agenda"><i data-lucide="file-text"></i>Audit Plan / Agenda</label>
+                                <textarea id="audit-agenda" name="audit_agenda" rows="6" placeholder="Provide a detailed day-by-day plan.&#10;Day 1: Opening Meeting, Facility Tour, Documentation Review (QMS)...&#10;Day 2: Production Area Review, Warehouse Operations...&#10;Day 3: QC Lab, Closing Meeting..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 5: Review & Log -->
+                    <div id="step-5" class="wizard-step-content">
+                        <div class="wizard-form-section">
+                            <h3><i data-lucide="check-circle-2"></i>Review Audit Details</h3>
+                            <p class="text-xs text-slate-500 mb-4">Please review all entered information for accuracy before logging the new audit record.</p>
+                            <div id="summary-view" class="space-y-3 text-xs">
+                                <!-- Summary content will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="px-2 py-1.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center flex-shrink-0">
+                <button type="button" id="prev-button" class="btn btn-secondary disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <i data-lucide="arrow-left" class="mr-1"></i> Previous
+                </button>
+                <button type="button" id="next-button" class="btn btn-primary">
+                    Next <i data-lucide="arrow-right" class="ml-1"></i>
+                </button>
+                <button type="submit" form="new-audit-form" id="save-audit-button" class="btn btn-success hidden">
+                    <i data-lucide="save" class="mr-1"></i> Log New Audit
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide === 'undefined') { console.error("Lucide library not loaded."); return; }
+            lucide.createIcons();
+
+            const steps = document.querySelectorAll('.wizard-step-content');
+            const indicators = document.querySelectorAll('.step-indicator');
+            const prevButton = document.getElementById('prev-button');
+            const nextButton = document.getElementById('next-button');
+            const saveButton = document.getElementById('save-audit-button');
+            const form = document.getElementById('new-audit-form');
+
+            let currentStep = 0;
+            const totalSteps = 5;
+
+            function updateWizardState() {
+                // Update step content visibility
+                steps.forEach((step, index) => step.classList.toggle('active', index === currentStep));
+
+                // Update indicator styles
+                indicators.forEach((indicator, index) => {
+                    indicator.classList.remove('active', 'completed');
+                    const circle = indicator.querySelector('.step-circle');
+                    if (!circle) return;
+
+                    circle.innerHTML = `${index + 1}`; // Reset to number first
+                    if (index < currentStep) {
+                        indicator.classList.add('completed');
+                        circle.innerHTML = `<i data-lucide="check"></i>`;
+                    } else if (index === currentStep) {
+                        indicator.classList.add('active');
+                    }
+                });
+
+                // Update button states
+                prevButton.disabled = currentStep === 0;
+                nextButton.classList.toggle('hidden', currentStep === totalSteps - 1);
+                saveButton.classList.toggle('hidden', currentStep !== totalSteps - 1);
+
+                // Populate summary view if on the last step
+                if (currentStep === totalSteps - 1) {
+                    populateSummary();
+                }
+
+                lucide.createIcons();
+            }
+            
+            function populateSummary() {
+                const summaryView = document.getElementById('summary-view');
+                const formData = new FormData(form);
+                let summaryHtml = '<dl class="wizard-grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">';
+
+                const fieldLabels = {
+                    'audit_title': 'Audit Title',
+                    'audit_type': 'Audit Type',
+                    'audit_scope': 'Scope',
+                    'audit_objective': 'Objective',
+                    'auditee_name': 'Auditee',
+                    'auditee_site_location': 'Location',
+                    'auditee_country': 'Country',
+                    'primary_contact_name': 'Primary Contact',
+                    'primary_contact_email': 'Contact Email',
+                    'confirmed_start_date': 'Start Date',
+                    'confirmed_end_date': 'End Date',
+                    'lead_auditor': 'Lead Auditor',
+                    'audit_team': 'Team Members',
+                    'audit_criteria': 'Criteria',
+                    'audit_agenda': 'Agenda'
+                };
+
+                for (const [key, label] of Object.entries(fieldLabels)) {
+                    const value = formData.get(key) || '<em>Not provided</em>';
+                    if(value) {
+                         summaryHtml += `
+                            <div class="p-1 rounded bg-slate-50">
+                                <dt class="font-semibold text-slate-600">${label}</dt>
+                                <dd class="text-slate-800 whitespace-pre-wrap">${value}</dd>
+                            </div>`;
+                    }
+                }
+
+                summaryHtml += '</dl>';
+                summaryView.innerHTML = summaryHtml;
+            }
+
+            function validateStep() {
+                const currentStepFields = steps[currentStep].querySelectorAll('[required]');
+                for (const field of currentStepFields) {
+                    if (!field.value.trim()) {
+                        field.focus();
+                        // You can add a more robust visual indication here
+                        alert(`Please fill out the '${field.labels[0].textContent}' field.`);
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            nextButton.addEventListener('click', () => {
+                if (validateStep() && currentStep < totalSteps - 1) {
+                    currentStep++;
+                    updateWizardState();
+                }
+            });
+
+            prevButton.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    updateWizardState();
+                }
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (validateStep()) {
+                    console.log('Form submitted (simulation)');
+                    const formData = new FormData(form);
+                    const data = Object.fromEntries(formData.entries());
+                    console.log(data);
+                    alert('New Audit Logged Successfully! (Simulation)');
+                    // Here you would typically send the data to a server
+                }
+            });
+
+            // Initial setup
+            updateWizardState();
+        });
+    </script>
+</body>
+</html>

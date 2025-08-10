@@ -1,0 +1,19 @@
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Database file
+qms.db
+
+# Secrets file
+.env
+backend/.env
+
+# Node.js dependencies
+frontend/node_modules
+frontend/dist
+
+# Editor and OS files
+.vscode/
+.DS_Store
